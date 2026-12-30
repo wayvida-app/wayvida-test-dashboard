@@ -6,24 +6,32 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Wayvida test dashboard</title>
 <style>
-/* Plan: neutral panels, semantic severity colors, system fonts. Layout: summary first, then tiles, trend, tables. */
-:root{--bg:#f6f6f4;--panel:#fff;--fg:#1d1d1b;--muted:#6a6a64;--line:#e2e2dd;--ok:#1f8a4c;--warn:#c27a00;--bad:#c4372c;--mute:#9a9a92;--grid:#ecece7;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--panel:#1f1f1d;--fg:#ececea;--muted:#a3a39b;--line:#32322f;--ok:#4cc27d;--warn:#e0a22e;--bad:#ef6a5e;--mute:#7c7c75;--grid:#2a2a27;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#161615;--panel:#1f1f1d;--fg:#ececea;--muted:#a3a39b;--line:#32322f;--ok:#4cc27d;--warn:#e0a22e;--bad:#ef6a5e;--mute:#7c7c75;--grid:#2a2a27;color-scheme:dark}
+/* Plan: neutral panels, semantic severity colors, system fonts. Layout: summary, figures, trend, coverage, areas matrix, issues with evidence, history. */
+:root{--bg:#f6f6f4;--panel:#fff;--fg:#1d1d1b;--muted:#6a6a64;--line:#e2e2dd;--ok:#1f8a4c;--warn:#c27a00;--bad:#c4372c;--mute:#9a9a92;--grid:#ecece7;--soft:#f0f0ec;--link:#1a56b0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--panel:#1f1f1d;--fg:#ececea;--muted:#a3a39b;--line:#32322f;--ok:#4cc27d;--warn:#e0a22e;--bad:#ef6a5e;--mute:#7c7c75;--grid:#2a2a27;--soft:#272725;--link:#7fb0f5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161615;--panel:#1f1f1d;--fg:#ececea;--muted:#a3a39b;--line:#32322f;--ok:#4cc27d;--warn:#e0a22e;--bad:#ef6a5e;--mute:#7c7c75;--grid:#2a2a27;--soft:#272725;--link:#7fb0f5;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 48px;display:flex;flex-direction:column;gap:24px}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:24px}
 h1{font:600 28px/1.2 Georgia,"Times New Roman",serif;margin:0;text-wrap:balance}
 h2{font-size:17px;font-weight:600;margin:0 0 12px;text-wrap:balance}
-.lede{font-size:17px;margin:8px 0 0;max-width:68ch}
-.sub{color:var(--muted);font-size:13px;margin:6px 0 0;max-width:72ch}
+.lede{font-size:17px;margin:8px 0 0;max-width:70ch}
+.sub{color:var(--muted);font-size:13px;margin:6px 0 0;max-width:74ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button,select,input[type=search]{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button{cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible,.thumb:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .tile{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--line);border-radius:10px;padding:12px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.tile.p1{border-top-color:var(--bad)}.tile.p2{border-top-color:var(--warn)}.tile.p3{border-top-color:var(--mute)}
+.tile.p1{border-top-color:var(--bad)}.tile.p2{border-top-color:var(--warn)}.tile.p3{border-top-color:var(--mute)}.tile.ok{border-top-color:var(--ok)}
 .k{font-size:12px;color:var(--muted)}
 .v{font:400 28px/1.15 Georgia,serif;font-variant-numeric:tabular-nums}
 .s{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.two p{margin:0;font-size:14px}
 .legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--muted);margin:0 0 8px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
 .chart{position:relative;min-height:240px}
@@ -35,35 +43,90 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
 th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:0}
-.pill{white-space:nowrap}
-.pill::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--pc,var(--mute))}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--pc,var(--mute))}
+.dot.nr{background:transparent;border:2px solid var(--mute)}
+.dot.pt{background:linear-gradient(90deg,var(--ok) 50%,var(--bad) 50%)}
+.m td,.m th{text-align:center}.m td:first-child,.m th:first-child,.m td:last-child,.m th:last-child{text-align:left}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;font-weight:600}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pc,var(--mute))}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.filters input[type=search]{min-width:180px;flex:1}
+.count{color:var(--muted);font-size:13px;margin:0 0 8px}
+details.issue{border:1px solid var(--line);border-left:4px solid var(--pc,var(--mute));border-radius:8px;margin-bottom:8px;background:var(--panel)}
+details.issue>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:32px auto 1fr auto;gap:4px 12px;align-items:center;padding:10px 12px}
+details.issue>summary::-webkit-details-marker{display:none}
+details.issue>summary::after{content:"+";grid-column:4;grid-row:1;justify-self:end;color:var(--muted);font-size:18px}
+details.issue[open]>summary::after{content:"\2212"}
+.num{color:var(--muted);font-variant-numeric:tabular-nums}
+.ttl{font-weight:600;min-width:0}
+.meta{grid-column:3;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.body{padding:4px 14px 14px 14px;display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line)}
+.body h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:10px 0 4px;font-weight:600}
+.body p,.body ol{margin:0;font-size:14px}
+.body ol{padding-left:20px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.cmp>div{background:var(--soft);border-radius:8px;padding:8px 12px}
+.cmp h3{margin-top:0}
+pre{margin:0;background:var(--soft);border-radius:8px;padding:8px 12px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.shots{display:flex;flex-wrap:wrap;gap:12px}
+figure.shot{margin:0;width:230px}
+.thumb{display:block;width:100%;border:1px solid var(--line);border-radius:8px;padding:0;background:var(--soft);cursor:zoom-in;overflow:hidden}
+.thumb img{display:block;width:100%;height:150px;object-fit:cover;object-position:center}
+figure.shot figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.noshot{font-size:13px;color:var(--muted)}
+a{color:var(--link)}
+dialog{border:0;border-radius:12px;padding:0;max-width:min(94vw,1000px);background:var(--panel);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog figure{margin:0;padding:12px}
+dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto;border-radius:6px}
+dialog figcaption{font-size:14px;margin-top:8px}
+dialog .x{position:absolute;top:8px;right:8px}
 .foot{color:var(--muted);font-size:12px;margin:0}
-a{color:inherit}
+@media (max-width:600px){details.issue>summary{grid-template-columns:28px 1fr auto}.pill{grid-column:2}.ttl{grid-column:1/-1;grid-row:2}.meta{grid-column:1/-1}details.issue>summary::after{grid-column:3;grid-row:1}}
+@media print{body{background:#fff;color:#000}.bar,.filters,dialog,.noprint{display:none!important}.wrap{max-width:none;padding:0}.card,.tile,details.issue{break-inside:avoid}figure.shot{width:46%}.thumb img{height:auto;max-height:220px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
 <h1>Wayvida daily test dashboard</h1>
-<p class="lede" id="summary"></p>
-<p class="sub">An automated browser test of wayvida.com runs every morning: public pages, plus a read-only signed-in student session. P1 means a core flow is down, P2 a feature is broken, P3 a cosmetic or minor problem.</p>
+<p class="lede" id="headline"></p>
+<p class="sub">An automated browser and server test of wayvida.com runs every morning: public pages, plus a read-only signed-in student session. High (P1) means a core flow is down, Medium (P2) a feature is broken, Low (P3) a cosmetic or minor problem. Screenshots are taken from public pages only.</p>
+<div class="bar noprint"><button id="csv" type="button">Download issues (CSV)</button><button id="print" type="button">Print or save as PDF</button></div>
 </header>
 <section class="tiles" id="tiles" aria-label="Latest run figures"></section>
 <section class="card" id="trend"><h2>Open issues by run</h2>
-<p class="legend"><span><i class="sw" style="background:var(--bad)"></i>P1</span><span><i class="sw" style="background:var(--warn)"></i>P2</span><span><i class="sw" style="background:var(--mute)"></i>P3</span></p>
+<p class="legend"><span><i class="sw" style="background:var(--bad)"></i>P1 High</span><span><i class="sw" style="background:var(--warn)"></i>P2 Medium</span><span><i class="sw" style="background:var(--mute)"></i>P3 Low</span></p>
 <div class="chart" id="chart"></div></section>
-<section class="card" id="checks"><h2>Latest run, by area</h2><div class="scroll"><table><thead><tr><th>Area</th><th>Result</th><th>What happened</th></tr></thead><tbody id="checks-body"></tbody></table></div></section>
-<section class="card" id="issues"><h2>Issues found</h2><div class="scroll"><table><thead><tr><th>#</th><th>Severity</th><th>Issue</th><th>Area</th><th>Status</th><th>First seen</th><th>Last seen</th></tr></thead><tbody id="issues-body"></tbody></table></div></section>
-<section class="card" id="history"><h2>Run history</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Pages</th><th>P1</th><th>P2</th><th>P3</th><th>Slowest (s)</th><th>Signed-in session</th></tr></thead><tbody id="history-body"></tbody></table></div></section>
+<section class="card" id="scope"><h2>What was tested in the latest run</h2><div class="two"><div><p class="k">Tested</p><p id="tested"></p></div><div><p class="k">Not tested</p><p id="nottested"></p></div></div></section>
+<section class="card" id="areas"><h2>Areas over time</h2>
+<p class="legend"><span><i class="dot" style="--pc:var(--ok)"></i> pass</span><span><i class="dot pt"></i> partly works</span><span><i class="dot" style="--pc:var(--bad)"></i> fail</span><span><i class="dot nr"></i> not run</span></p>
+<div class="scroll"><table class="m" id="matrix"><thead></thead><tbody></tbody></table></div></section>
+<section class="card" id="issues"><h2>Issues and evidence</h2>
+<div class="filters noprint" id="filters" role="group" aria-label="Filter issues">
+<button type="button" data-sev="all" aria-pressed="true">All</button><button type="button" data-sev="P1" aria-pressed="false">P1 High</button><button type="button" data-sev="P2" aria-pressed="false">P2 Medium</button><button type="button" data-sev="P3" aria-pressed="false">P3 Low</button>
+<select id="status" aria-label="Status"><option value="open">Open</option><option value="fixed">Fixed</option><option value="all">All statuses</option></select>
+<select id="area" aria-label="Area"><option value="">All areas</option></select>
+<input type="search" id="q" placeholder="Search issues" aria-label="Search issues">
+</div>
+<p class="count" id="count"></p>
+<div id="list"></div></section>
+<section class="card" id="history"><h2>Run history</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Pages</th><th>P1</th><th>P2</th><th>P3</th><th>Slowest</th><th>Summary</th></tr></thead><tbody id="history-body"></tbody></table></div></section>
 <p class="foot" id="foot"></p>
 </div>
+<dialog id="lb" aria-label="Screenshot"><button class="x" type="button" id="lbx">Close</button><figure><img id="lbi" alt=""><figcaption id="lbc"></figcaption></figure></dialog>
 <script>
-const DATA = {"runs": [{"date": "2026-12-29", "pages_checked": 105, "links_ok": 9, "links_total": 10, "p1": 0, "p2": 4, "p3": 6, "slowest_path": "/sessions", "slowest_s": 1.9, "session_ok": "yes", "checks_pass": 8, "checks_total": 13}, {"date": "2026-12-30", "pages_checked": 37, "links_ok": 8, "links_total": 8, "p1": 0, "p2": 4, "p3": 7, "slowest_path": "/book-free-demo", "slowest_s": 5, "session_ok": "yes", "checks_pass": 6, "checks_total": 13}], "issues": [{"id": 1, "severity": "P2", "title": "Unknown URLs return HTTP 200 and show \"Blog not found\"", "area": "Navigation", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30"}, {"id": 2, "severity": "P2", "title": "Uncaught React error #419 on course detail pages", "area": "Courses", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30"}, {"id": 8, "severity": "P2", "title": "Signed-in profile pages return HTTP 500", "area": "Signed-in", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30"}, {"id": 9, "severity": "P2", "title": "\"Maximum call stack size exceeded\" for signed-in users", "area": "Signed-in", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30"}, {"id": 3, "severity": "P3", "title": "Debug logging left in production on course pages", "area": "Courses", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30"}, {"id": 4, "severity": "P3", "title": "Failed background requests (400, 403, 404, 422)", "area": "Network", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30"}, {"id": 5, "severity": "P3", "title": "Meta Pixel loaded twice; a second pixel is rejected", "area": "Analytics", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30"}, {"id": 6, "severity": "P3", "title": "Unused image preload and invalid preload value on home page", "area": "Performance", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30"}, {"id": 7, "severity": "P3", "title": "Possible test accounts visible in search results", "area": "Content", "status": "fixed", "first_seen": "2026-12-29", "last_seen": "2026-12-29"}, {"id": 10, "severity": "P3", "title": "My Courses hides free courses by default", "area": "Signed-in", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30"}, {"id": 11, "severity": "P3", "title": "Contact form empty-submit shows no visible validation message", "area": "Forms", "status": "open", "first_seen": "2026-12-30", "last_seen": "2026-12-30"}, {"id": 12, "severity": "P3", "title": "Broken image request images/undefined (404)", "area": "Network", "status": "open", "first_seen": "2026-12-30", "last_seen": "2026-12-30"}], "checks": [{"area": "Public page availability", "result": "pass", "note": "37 pages and footer/legal pages returned HTTP 200"}, {"area": "Navigation and links", "result": "pass", "note": "Dropdowns, footer links and X/Twitter (now reachable) all resolve"}, {"area": "Courses and course pages", "result": "partial", "note": "Pages load; React error #419 and debug logging persist"}, {"area": "Login and sign-up pages", "result": "not run", "note": "Session signed in all run; /login redirects home instead of showing the form"}, {"area": "Search", "result": "pass", "note": "Results and empty state work; test-looking names no longer appear"}, {"area": "Contact and booking forms", "result": "partial", "note": "Render fine; empty submit shows no visible validation message (new)"}, {"area": "Cookie banner", "result": "not run", "note": "Already dismissed from persisted session; not independently re-tested"}, {"area": "Unknown URL handling", "result": "fail", "note": "HTTP 200 with \"Blog not found\" (unchanged)"}, {"area": "Mobile layout (375px)", "result": "pass", "note": "No sideways scroll; menu works; Blogs still missing from mobile menu"}, {"area": "Signed-in: session and menu", "result": "pass", "note": "Test session active; full sidebar menu lists correctly"}, {"area": "Signed-in: My Courses and profile", "result": "fail", "note": "Profile tabs and refer-and-earn still return HTTP 500"}, {"area": "Signed-in: open course and play video", "result": "pass", "note": "Video played about 5 seconds, paused cleanly"}, {"area": "Console and network health", "result": "fail", "note": "Call-stack errors, failed requests, and a new images/undefined 404"}]};
+const DATA = {"runs": [{"date": "2026-12-29", "pages_checked": 105, "links_ok": 9, "links_total": 10, "p1": 0, "p2": 4, "p3": 6, "slowest_path": "/sessions", "slowest_s": 1.9, "session_ok": "yes", "checks_pass": 8, "checks_total": 13, "headline": "No page is down, but four features are broken: unknown addresses return HTTP 200, course pages throw a React error, and signed-in profile pages return HTTP 500 with a script loop.", "tested": "105 public pages and links, search, forms (render only), mobile layout, and a read-only signed-in student session including a course and a video.", "not_tested": "Sign-up and OTP flows, form submissions, quizzes, payments, the admin panel."}, {"date": "2026-12-30", "pages_checked": 153, "links_ok": 8, "links_total": 8, "p1": 0, "p2": 4, "p3": 9, "slowest_path": "/categories/explore/all", "slowest_s": 4.2, "session_ok": "yes", "checks_pass": 6, "checks_total": 14, "headline": "Nothing new is down. The four serious bugs are all still open; two small ones were added and one was fixed. A new server-side sweep of 153 pages found every page answers 200, 23 pages are marked noindex, and unknown addresses still return 200.", "tested": "153 public pages by HTTP (status, noindex, soft errors, security headers), plus browser checks of navigation, search, contact form, mobile layout and the signed-in student journey with a video.", "not_tested": "Login page and cookie banner (the test session was signed in), sign-up flows, form submissions, quizzes, payments, the admin panel."}], "issues": [{"id": 1, "severity": "P2", "title": "Unknown URLs return HTTP 200 and show \"Blog not found\"", "area": "Navigation", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30", "source": "daily test; manual review", "url": "https://wayvida.com/this-page-should-404", "steps": ["Open a web address that does not exist, e.g. /this-page-should-404.", "Read the page and check the HTTP status."], "expected": "A \"Page not found\" message with HTTP 404 and a link back to the home page or courses.", "actual": "HTTP 200 and the heading \"Blog not found\", with no link back. A missing course address also returns HTTP 200 (it shows a \"Course Unavailable\" screen).", "evidence": "GET /this-page-should-404 -> 200. GET /institute/viskool/courses/this-course-does-not-exist-xyz -> 200. Checked every run by checks/http_checks.mjs.", "shots": [{"file": "shots/2026-12-30-issue1-blog-not-found.png", "caption": "Any unknown address shows \"Blog not found\" and nothing else", "date": "2026-12-30"}, {"file": "shots/2026-12-30-issue1-course-unavailable.png", "caption": "A missing course shows \"Course Unavailable\" but is still served as HTTP 200", "date": "2026-12-30"}]}, {"id": 2, "severity": "P2", "title": "Uncaught React error #419 on course detail pages", "area": "Courses", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30", "source": "daily test; manual review", "url": "https://wayvida.com/institute/viskool/courses/english-for-all-competitive-exams", "steps": ["Open the course page while signed out.", "Open the browser console."], "expected": "The page renders on the server and the console has no errors.", "actual": "\"Uncaught Error: Minified React error #419\" is logged. The page falls back to drawing in the browser; the video area stays a blank dark box for a moment before the content appears.", "evidence": "Console: Uncaught Error: Minified React error #419 (chunks/fd9d1056-....js). Seen on every run.", "shots": [{"file": "shots/2026-12-29-issue2-course-video-blank.jpg", "caption": "Course page: the video preview is an empty dark box while the page recovers", "date": "2026-12-29"}]}, {"id": 8, "severity": "P2", "title": "Signed-in profile pages return HTTP 500", "area": "Signed-in", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30", "source": "daily test", "url": "https://wayvida.com/user/refer-and-earn", "steps": ["Sign in as a student.", "Open My Courses, My Groups, My Discussions and Refer and Earn."], "expected": "HTTP 200 for each page.", "actual": "The server answers HTTP 500 for the profile tabs and Refer and Earn; the page still draws in the browser afterwards. Settings returns 200.", "evidence": "Profile (all tabs) -> 500, /user/refer-and-earn -> 500, /settings/<id> -> 200. Not photographed: signed-in pages are never published.", "shots": []}, {"id": 9, "severity": "P2", "title": "\"Maximum call stack size exceeded\" for signed-in users", "area": "Signed-in", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30", "source": "daily test", "url": "https://wayvida.com/", "steps": ["Sign in as a student.", "Open the home page, courses, a course or the profile, and watch the console."], "expected": "No script errors.", "actual": "A recursive function repeats \"Uncaught RangeError: Maximum call stack size exceeded\". Not seen when signed out.", "evidence": "Console: Uncaught RangeError: Maximum call stack size exceeded at R / j / v / n in chunks/721-....js.", "shots": []}, {"id": 3, "severity": "P3", "title": "Debug logging left in production on course pages", "area": "Courses", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30", "source": "daily test", "url": "https://wayvida.com/institute/viskool/courses/english-for-all-competitive-exams", "steps": ["Open a course page and read the console."], "expected": "No developer debug output.", "actual": "Repeated console errors starting with a rocket emoji: \"getCurriculumType ~ dataCourseModuleData ... undefined\".", "evidence": "Console: 🚀 ~ getCurriculumType ~ dataCourseModuleData: {message: Data retrieved successfully ...} undefined (several per load).", "shots": []}, {"id": 4, "severity": "P3", "title": "Failed background requests (400, 403, 404, 422)", "area": "Network", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30", "source": "daily test", "url": "https://wayvida.com/institute/viskool/courses/english-for-all-competitive-exams", "steps": ["Browse course, lesson and booking pages with the console open."], "expected": "No failed requests during normal browsing.", "actual": "\"Failed to load resource\" errors with statuses 400, 403, 404 and 422 appear with no visible effect. The 422s appear on the booking page (third-party widget).", "evidence": "Console only; the request URLs are not yet recorded by the tester.", "shots": []}, {"id": 5, "severity": "P3", "title": "Meta Pixel loaded twice; a second pixel is rejected", "area": "Analytics", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30", "source": "daily test", "url": "https://wayvida.com/", "steps": ["Open any page and read the console."], "expected": "Each tracking pixel loads once.", "actual": "\"Duplicate Pixel ID\" warning on most pages; a second pixel reports it is unavailable on this website.", "evidence": "Console: [Meta Pixel] - Duplicate Pixel ID: 497748643130260.", "shots": []}, {"id": 6, "severity": "P3", "title": "Unused image preload and invalid preload value on home page", "area": "Performance", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30", "source": "daily test", "url": "https://wayvida.com/", "steps": ["Open the home page and read the console warnings."], "expected": "Only resources that are used are preloaded.", "actual": "A banner image is preloaded but not used, and one preload link has an unsupported value.", "evidence": "Console warnings about ceo_blue_coat_withoutbg.png and \"<link rel=preload> uses an unsupported `as` value\".", "shots": []}, {"id": 7, "severity": "P3", "title": "Possible test accounts visible in search results", "area": "Content", "status": "fixed", "first_seen": "2026-12-29", "last_seen": "2026-12-29", "source": "daily test", "url": "https://wayvida.com/", "steps": ["Open search and look for \"english\"."], "expected": "Only real instructors and institutes appear.", "actual": "On 29 Dec, faculty with test-like names and zero subscribers appeared. On 30 Dec they no longer do.", "evidence": "Search results compared on 29 and 30 Dec. Re-check next run before closing for good.", "shots": []}, {"id": 10, "severity": "P3", "title": "My Courses hides free courses by default", "area": "Signed-in", "status": "open", "first_seen": "2026-12-29", "last_seen": "2026-12-30", "source": "daily test", "url": "https://wayvida.com/", "steps": ["Sign in as a student who is enrolled in a free course.", "Open My Courses."], "expected": "The enrolled course is listed.", "actual": "The default filter is \"Premium - active\" and shows \"No courses found.\" The course appears only after switching the filter to \"Free\".", "evidence": "Filter default observed on both runs. Not photographed: signed-in pages are never published.", "shots": []}, {"id": 11, "severity": "P3", "title": "Contact form empty-submit shows no visible validation message", "area": "Forms", "status": "open", "first_seen": "2026-12-30", "last_seen": "2026-12-30", "source": "daily test", "url": "https://wayvida.com/contact_us", "steps": ["Open the contact page.", "Leave every field empty and press Send Message."], "expected": "A message says which fields are required.", "actual": "Nothing visible changes except the page scrolling to the first field. No data is sent.", "evidence": "Network log shows no form POST.", "shots": []}, {"id": 12, "severity": "P3", "title": "Broken image request images/undefined (404)", "area": "Network", "status": "open", "first_seen": "2026-12-30", "last_seen": "2026-12-30", "source": "daily test", "url": "https://wayvida.com/images/undefined", "steps": ["Open a lesson page while signed in and read the network log."], "expected": "Every image URL is built from a real value.", "actual": "A request to /images/undefined fails with 404, so a component builds an image address from a missing value.", "evidence": "GET https://wayvida.com/images/undefined -> 404.", "shots": []}, {"id": 13, "severity": "P3", "title": "Security header allows embedding from localhost and unencrypted test domains", "area": "Security", "status": "open", "first_seen": "2026-12-30", "last_seen": "2026-12-30", "source": "manual review; daily test", "url": "https://wayvida.com/", "steps": ["Request the home page and read the Content-Security-Policy header, directive frame-ancestors."], "expected": "Only production origins over HTTPS may embed the site in a frame.", "actual": "The list includes localhost and some http:// (unencrypted) test domains. The exact list is kept in the private report.", "evidence": "Header read by checks/http_checks.mjs on every run.", "shots": []}, {"id": 14, "severity": "P3", "title": "22 course pages under /course/ and the Live Sessions page are marked noindex", "area": "SEO", "status": "open", "first_seen": "2026-12-30", "last_seen": "2026-12-30", "source": "daily test", "url": "https://wayvida.com/sessions", "steps": ["Request the page and read the robots meta tag or X-Robots-Tag header."], "expected": "Public course pages are indexable, unless they are duplicates of an indexed page.", "actual": "23 of 153 public pages carry noindex. Please confirm this is intended (for example, old duplicate course URLs).", "evidence": "checks/http_checks.mjs: noindex on /sessions and 22 /course/<category>/... pages.", "shots": []}], "checks": [{"area": "Public page availability", "result": "pass", "note": "37 pages and footer/legal pages returned HTTP 200"}, {"area": "Navigation and links", "result": "pass", "note": "Dropdowns, footer links and X/Twitter (now reachable) all resolve"}, {"area": "Courses and course pages", "result": "partial", "note": "Pages load; React error #419 and debug logging persist"}, {"area": "Login and sign-up pages", "result": "not run", "note": "Session signed in all run; /login redirects home instead of showing the form"}, {"area": "Search", "result": "pass", "note": "Results and empty state work; test-looking names no longer appear"}, {"area": "Contact and booking forms", "result": "partial", "note": "Render fine; empty submit shows no visible validation message (new)"}, {"area": "Cookie banner", "result": "not run", "note": "Already dismissed from persisted session; not independently re-tested"}, {"area": "Unknown URL handling", "result": "fail", "note": "HTTP 200 with \"Blog not found\" (unchanged)"}, {"area": "Mobile layout (375px)", "result": "pass", "note": "No sideways scroll; menu works; Blogs still missing from mobile menu"}, {"area": "Signed-in: session and menu", "result": "pass", "note": "Test session active; full sidebar menu lists correctly"}, {"area": "Signed-in: My Courses and profile", "result": "fail", "note": "Profile tabs and refer-and-earn still return HTTP 500"}, {"area": "Signed-in: open course and play video", "result": "pass", "note": "Video played about 5 seconds, paused cleanly"}, {"area": "Console and network health", "result": "fail", "note": "Call-stack errors, failed requests, and a new images/undefined 404"}, {"area": "Server-side sweep (153 pages)", "result": "partial", "note": "All 153 return 200, but unknown URLs are 200, 23 pages are noindex and a security header is too permissive"}], "checks_history": [{"date": "2026-12-29", "area": "Public page availability", "result": "pass"}, {"date": "2026-12-29", "area": "Navigation and links", "result": "pass"}, {"date": "2026-12-29", "area": "Courses and course pages", "result": "partial"}, {"date": "2026-12-29", "area": "Login and sign-up pages", "result": "partial"}, {"date": "2026-12-29", "area": "Search", "result": "pass"}, {"date": "2026-12-29", "area": "Contact and booking forms", "result": "pass"}, {"date": "2026-12-29", "area": "Cookie banner", "result": "pass"}, {"date": "2026-12-29", "area": "Unknown URL handling", "result": "fail"}, {"date": "2026-12-29", "area": "Mobile layout (375px)", "result": "pass"}, {"date": "2026-12-29", "area": "Signed-in: session and menu", "result": "pass"}, {"date": "2026-12-29", "area": "Signed-in: My Courses and profile", "result": "fail"}, {"date": "2026-12-29", "area": "Signed-in: open course and play video", "result": "pass"}, {"date": "2026-12-29", "area": "Console and network health", "result": "fail"}, {"date": "2026-12-30", "area": "Public page availability", "result": "pass"}, {"date": "2026-12-30", "area": "Navigation and links", "result": "pass"}, {"date": "2026-12-30", "area": "Courses and course pages", "result": "partial"}, {"date": "2026-12-30", "area": "Login and sign-up pages", "result": "not run"}, {"date": "2026-12-30", "area": "Search", "result": "pass"}, {"date": "2026-12-30", "area": "Contact and booking forms", "result": "partial"}, {"date": "2026-12-30", "area": "Cookie banner", "result": "not run"}, {"date": "2026-12-30", "area": "Unknown URL handling", "result": "fail"}, {"date": "2026-12-30", "area": "Mobile layout (375px)", "result": "pass"}, {"date": "2026-12-30", "area": "Signed-in: session and menu", "result": "pass"}, {"date": "2026-12-30", "area": "Signed-in: My Courses and profile", "result": "fail"}, {"date": "2026-12-30", "area": "Signed-in: open course and play video", "result": "pass"}, {"date": "2026-12-30", "area": "Console and network health", "result": "fail"}, {"date": "2026-12-30", "area": "Server-side sweep (153 pages)", "result": "partial"}]};
 const SEV = {P1: 'var(--bad)', P2: 'var(--warn)', P3: 'var(--mute)'};
-const RES = {pass: 'var(--ok)', partial: 'var(--warn)', fail: 'var(--bad)'};
+const SEVN = {P1: 'High', P2: 'Medium', P3: 'Low'};
+const RES = {pass: 'var(--ok)', fail: 'var(--bad)'};
 const $ = (id) => document.getElementById(id);
 const runs = [...DATA.runs].sort((a, b) => (a.date < b.date ? -1 : 1));
 const latest = runs[runs.length - 1];
+const DAY = 86400000;
+const toMs = (iso) => Date.parse(iso + 'T00:00:00Z');
+const today = latest ? toMs(latest.date) : Date.now();
 
 function el(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -72,17 +135,24 @@ function el(tag, props, ...kids) {
   return e;
 }
 const fmtDay = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', {day: '2-digit', month: 'short', timeZone: 'UTC'});
+const openIssues = DATA.issues.filter((i) => i.status === 'open');
+const ageDays = (i) => Math.round(((i.status === 'open' ? today : toMs(i.last_seen)) - toMs(i.first_seen)) / DAY) + 1;
 
 function renderTop() {
-  if (!latest) { $('summary').textContent = 'No runs recorded yet.'; return; }
-  $('summary').textContent = `Latest run ${latest.date}: ${latest.p1} P1, ${latest.p2} P2 and ${latest.p3} P3 issues open after checking ${latest.pages_checked} pages and links.`;
+  if (!latest) { $('headline').textContent = 'No runs recorded yet.'; return; }
+  $('headline').textContent = latest.headline || `Latest run ${latest.date}: ${latest.p1} P1, ${latest.p2} P2 and ${latest.p3} P3 issues open.`;
+  $('tested').textContent = latest.tested || 'Not recorded.';
+  $('nottested').textContent = latest.not_tested || 'Not recorded.';
+  const oldest = openIssues.length ? Math.max(...openIssues.map(ageDays)) : 0;
+  const fixed = DATA.issues.filter((i) => i.status === 'fixed').length;
   const tiles = [
     ['Pages and links checked', latest.pages_checked, ''],
-    ['Open P1', latest.p1, 'p1'],
-    ['Open P2', latest.p2, 'p2'],
-    ['Open P3', latest.p3, 'p3'],
+    ['Open P1 High', latest.p1, 'p1'],
+    ['Open P2 Medium', latest.p2, 'p2'],
+    ['Open P3 Low', latest.p3, 'p3'],
     ['Areas passing', `${latest.checks_pass} of ${latest.checks_total}`, ''],
-    ['External links reachable', `${latest.links_ok} of ${latest.links_total}`, ''],
+    ['Fixed so far', fixed, 'ok'],
+    ['Oldest open issue', `${oldest} ${oldest === 1 ? 'day' : 'days'}`, ''],
     ['Slowest page', `${latest.slowest_s.toFixed(1)} s`, '', latest.slowest_path]
   ];
   tiles.forEach(([k, v, cls, sub]) => {
@@ -90,7 +160,7 @@ function renderTop() {
     if (sub) t.append(el('span', {className: 's', textContent: sub}));
     $('tiles').append(t);
   });
-  $('foot').textContent = `Last run on ${latest.date}. Page generated from the daily test results; refreshed each morning.`;
+  $('foot').textContent = `Last run on ${latest.date}. Refreshed every morning from the daily test results.`;
 }
 
 function renderChart() {
@@ -140,28 +210,137 @@ function renderChart() {
   host.append(svg, tip);
 }
 
-function fill(bodyId, rows, cols, pills) {
-  const body = $(bodyId);
-  if (!rows.length) { body.append(el('tr', {}, el('td', {colSpan: cols.length, textContent: 'Nothing to show yet.'}))); return; }
-  rows.forEach((r) => {
-    const tr = el('tr');
-    cols.forEach((c) => {
-      const td = el('td', {textContent: r[c] === null || r[c] === undefined ? '' : String(r[c])});
-      if (pills[c]) { td.className = 'pill'; td.style.setProperty('--pc', pills[c](r[c])); }
+function renderMatrix() {
+  const dates = [...new Set(DATA.checks_history.map((c) => c.date))].sort().slice(-14);
+  const areas = [];
+  DATA.checks.forEach((c) => areas.push(c.area));
+  DATA.checks_history.forEach((c) => { if (!areas.includes(c.area)) areas.push(c.area); });
+  const note = Object.fromEntries(DATA.checks.map((c) => [c.area, c.note]));
+  const head = el('tr', {}, el('th', {textContent: 'Area'}));
+  dates.forEach((d) => head.append(el('th', {textContent: fmtDay(d)})));
+  head.append(el('th', {textContent: 'Latest note'}));
+  $('matrix').tHead.append(head);
+  areas.forEach((a) => {
+    const tr = el('tr', {}, el('td', {textContent: a}));
+    dates.forEach((d) => {
+      const r = (DATA.checks_history.find((c) => c.date === d && c.area === a) || {}).result || 'not run';
+      const dot = el('i', {className: 'dot' + (r === 'not run' ? ' nr' : r === 'partial' ? ' pt' : '')});
+      if (RES[r]) dot.style.setProperty('--pc', RES[r]);
+      const td = el('td', {title: `${a}, ${d}: ${r}`}, dot, el('span', {className: 'sr', textContent: r}));
       tr.append(td);
     });
-    body.append(tr);
+    tr.append(el('td', {textContent: note[a] || '', style: 'text-align:left;color:var(--muted);font-size:13px'}));
+    $('matrix').tBodies[0].append(tr);
   });
 }
+
+const lb = $('lb');
+function openShot(s) {
+  $('lbi').src = s.file; $('lbi').alt = s.caption; $('lbc').textContent = `${s.caption} (${s.date})`;
+  lb.showModal();
+}
+$('lbx').addEventListener('click', () => lb.close());
+lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+
+function block(title, node) { const d = el('div'); d.append(el('h3', {textContent: title}), node); return d; }
+
+function issueEl(i) {
+  const d = el('details', {className: 'issue'});
+  d.style.setProperty('--pc', SEV[i.severity]);
+  d.dataset.sev = i.severity; d.dataset.status = i.status; d.dataset.area = i.area;
+  d.dataset.text = [i.title, i.area, i.actual, i.evidence, i.url].join(' ').toLowerCase();
+  const pill = el('span', {className: 'pill', textContent: `${i.severity} ${SEVN[i.severity]}`});
+  pill.style.setProperty('--pc', SEV[i.severity]);
+  const shots = (i.shots || []).length;
+  const meta = el('span', {className: 'meta'},
+    el('span', {textContent: i.area}),
+    el('span', {textContent: i.status === 'open' ? `Open ${ageDays(i)} ${ageDays(i) === 1 ? 'day' : 'days'}` : 'Fixed'}),
+    el('span', {textContent: `First seen ${i.first_seen}`}),
+    el('span', {textContent: shots ? `${shots} screenshot${shots > 1 ? 's' : ''}` : 'No screenshot'}));
+  d.append(el('summary', {}, el('span', {className: 'num', textContent: '#' + i.id}), pill, el('span', {className: 'ttl', textContent: i.title}), meta));
+  const body = el('div', {className: 'body'});
+  if (i.url) { const a = el('a', {href: i.url, textContent: i.url, target: '_blank', rel: 'noopener noreferrer'}); body.append(block('Where', el('p', {}, a))); }
+  if ((i.steps || []).length) body.append(block('Steps to reproduce', el('ol', {}, ...i.steps.map((s) => el('li', {textContent: s})))));
+  const cmp = el('div', {className: 'cmp'});
+  if (i.expected) cmp.append(block('Expected', el('p', {textContent: i.expected})));
+  if (i.actual) cmp.append(block('Actual', el('p', {textContent: i.actual})));
+  if (cmp.children.length) body.append(cmp);
+  if (i.evidence) body.append(block('Evidence', el('pre', {textContent: i.evidence})));
+  const sh = el('div', {className: 'shots'});
+  (i.shots || []).forEach((s) => {
+    const img = el('img', {src: s.file, alt: s.caption, loading: 'lazy'});
+    const btn = el('button', {className: 'thumb', type: 'button', title: 'Enlarge screenshot'}, img);
+    btn.addEventListener('click', () => openShot(s));
+    sh.append(el('figure', {className: 'shot'}, btn, el('figcaption', {textContent: `${s.caption} (${s.date})`})));
+  });
+  body.append(block('Screenshots', shots ? sh : el('p', {className: 'noshot', textContent: 'None. This issue is not visible on screen, or it is on a signed-in page (never photographed for the public dashboard).'})));
+  body.append(block('History', el('p', {textContent: `First seen ${i.first_seen}. Last seen ${i.last_seen}. Found by: ${i.source || 'daily test'}.`})));
+  d.append(body);
+  return d;
+}
+
+const state = {sev: 'all', status: 'open', area: '', q: ''};
+function applyFilter() {
+  let n = 0;
+  [...$('list').children].forEach((d) => {
+    const show = (state.sev === 'all' || d.dataset.sev === state.sev) && (state.status === 'all' || d.dataset.status === state.status)
+      && (!state.area || d.dataset.area === state.area) && (!state.q || d.dataset.text.includes(state.q));
+    d.hidden = !show; if (show) n++;
+  });
+  $('count').textContent = `${n} issue${n === 1 ? '' : 's'} shown of ${DATA.issues.length}`;
+}
+function renderIssues() {
+  const sorted = [...DATA.issues].sort((a, b) => (a.status === b.status ? 0 : a.status === 'open' ? -1 : 1) || (a.severity < b.severity ? -1 : a.severity > b.severity ? 1 : 0) || a.id - b.id);
+  sorted.forEach((i) => $('list').append(issueEl(i)));
+  [...new Set(DATA.issues.map((i) => i.area))].sort().forEach((a) => $('area').append(new Option(a, a)));
+  $('filters').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sev]'); if (!b) return;
+    state.sev = b.dataset.sev;
+    $('filters').querySelectorAll('button[data-sev]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    applyFilter();
+  });
+  $('status').addEventListener('change', (e) => { state.status = e.target.value; applyFilter(); });
+  $('area').addEventListener('change', (e) => { state.area = e.target.value; applyFilter(); });
+  $('q').addEventListener('input', (e) => { state.q = e.target.value.trim().toLowerCase(); applyFilter(); });
+  applyFilter();
+}
+
+function renderHistory() {
+  [...runs].reverse().forEach((r) => {
+    const tr = el('tr');
+    [r.date, r.pages_checked, r.p1, r.p2, r.p3, `${r.slowest_s.toFixed(1)} s ${r.slowest_path}`, r.headline || ''].forEach((v, k) => {
+      tr.append(el('td', {textContent: String(v), style: k === 6 ? 'min-width:260px;color:var(--muted);font-size:13px' : ''}));
+    });
+    $('history-body').append(tr);
+  });
+}
+
+function csvCell(v) { const s = String(v === undefined || v === null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+$('csv').addEventListener('click', () => {
+  const cols = ['id', 'severity', 'title', 'area', 'status', 'first_seen', 'last_seen', 'url', 'expected', 'actual', 'evidence', 'steps', 'screenshots'];
+  const rows = DATA.issues.map((i) => [i.id, i.severity, i.title, i.area, i.status, i.first_seen, i.last_seen, i.url, i.expected, i.actual, i.evidence,
+    (i.steps || []).join(' | '), (i.shots || []).map((s) => new URL(s.file, location.href).href).join(' | ')]);
+  const csv = [cols, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
+  const a = el('a', {href: URL.createObjectURL(new Blob([csv], {type: 'text/csv'})), download: `wayvida-issues-${latest ? latest.date : 'latest'}.csv`});
+  document.body.append(a); a.click(); a.remove();
+});
+$('print').addEventListener('click', () => window.print());
+let reopen = [];
+window.addEventListener('beforeprint', () => { reopen = [...document.querySelectorAll('details.issue:not([open]):not([hidden])')]; reopen.forEach((d) => { d.open = true; }); });
+window.addEventListener('afterprint', () => { reopen.forEach((d) => { d.open = false; }); reopen = []; });
 
 renderTop();
 renderChart();
 let lastW = 0;
 new ResizeObserver(() => { const w = $('chart').clientWidth; if (w !== lastW) { lastW = w; renderChart(); } }).observe($('chart'));
-fill('checks-body', DATA.checks, ['area', 'result', 'note'], {result: (v) => RES[v] || 'var(--mute)'});
-const sorted = [...DATA.issues].sort((a, b) => (a.status === b.status ? 0 : a.status === 'open' ? -1 : 1) || (a.severity < b.severity ? -1 : a.severity > b.severity ? 1 : 0) || a.id - b.id);
-fill('issues-body', sorted, ['id', 'severity', 'title', 'area', 'status', 'first_seen', 'last_seen'], {severity: (v) => SEV[v], status: (v) => (v === 'fixed' ? 'var(--ok)' : 'var(--warn)')});
-fill('history-body', [...runs].reverse(), ['date', 'pages_checked', 'p1', 'p2', 'p3', 'slowest_s', 'session_ok'], {session_ok: (v) => (v === 'yes' ? 'var(--ok)' : v === 'no' ? 'var(--bad)' : 'var(--mute)')});
+renderMatrix();
+renderIssues();
+renderHistory();
+if (location.hash.startsWith('#issue-')) {
+  const n = location.hash.slice(7);
+  const d = [...$('list').children].find((x) => x.querySelector('.num').textContent === '#' + n);
+  if (d) { state.status = 'all'; $('status').value = 'all'; applyFilter(); d.open = true; d.scrollIntoView(); }
+}
 </script>
 </body>
 </html>
