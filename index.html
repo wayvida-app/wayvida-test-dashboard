@@ -118,6 +118,7 @@ input[type=search]{flex:1;min-width:170px}
 details.issue{border-bottom:1px solid var(--line);border-left:3px solid var(--pc,var(--neutral))}
 details.issue:last-child{border-bottom:0}
 details.issue[hidden]{display:none}
+details.issue{scroll-margin-top:72px}
 details.issue>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:42px 104px minmax(0,1fr) auto 22px;gap:12px;align-items:center;padding:12px 16px 12px 14px}
 details.issue>summary::-webkit-details-marker{display:none}
 details.issue>summary:hover{background:var(--soft)}
@@ -163,6 +164,31 @@ figure.shot figcaption{font-size:12px;color:var(--muted);margin-top:6px}
 .strip i{width:12px;height:12px;border-radius:3px;background:var(--grid)}
 .strip i.pass{background:var(--good)}.strip i.partial{background:var(--warn)}.strip i.fail{background:var(--crit)}
 
+/* clickable tiles and popup */
+button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+button.kpi:hover,button.kpi:focus-visible{border-color:var(--muted)}
+.more{margin-top:auto;padding-top:6px;font-size:12.5px;font-weight:600;color:var(--link)}
+.more::after{content:" \203A"}
+dialog#pop{width:min(94vw,680px);max-height:86vh;padding:0;overflow:hidden}
+dialog#pop[open]{display:flex;flex-direction:column}
+.pophd{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.pophd h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em}
+.pophd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.popbody{overflow-y:auto;padding:6px 20px 12px}
+.popft{padding:12px 20px 16px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.popgrp{margin:14px 0 4px;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:center}
+.prow{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--line);width:100%;text-align:left;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px}
+button.prow{cursor:pointer}
+button.prow:hover{background:var(--soft)}
+.prow:last-child{border-bottom:0}
+.prow .t{font-weight:600;line-height:1.35}.prow .m{display:block;font-size:12.5px;color:var(--muted);font-weight:400}
+.prow .a{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.pfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.pfacts div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.pfacts b{display:block;font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pfacts span{font-size:12.5px;color:var(--muted)}
+.pnote{font-size:14px;margin:10px 0}
+.good{color:var(--goodtxt);font-weight:600}
 /* misc */
 dialog{border:0;border-radius:14px;padding:0;max-width:min(94vw,1000px);background:var(--panel);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.4)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
@@ -240,6 +266,7 @@ details.issue>summary .chev{grid-column:2;grid-row:1}
 <div class="scroll"><table><thead><tr><th>Date</th><th>Pages</th><th>P1</th><th>P2</th><th>P3</th><th>Slowest</th><th>Summary</th></tr></thead><tbody id="history-body"></tbody></table></div></details></div></section>
 <p class="foot" id="foot"></p>
 </main>
+<dialog id="pop" aria-labelledby="pop-t"><div class="pophd"><div><h2 id="pop-t"></h2><p id="pop-s"></p></div><button class="btn" type="button" id="popx">Close</button></div><div class="popbody" id="pop-b"></div><div class="popft" id="pop-f"></div></dialog>
 <dialog id="lb" aria-label="Screenshot"><button class="btn x" type="button" id="lbx">Close</button><figure><img id="lbi" alt=""><figcaption id="lbc"></figcaption></figure></dialog>
 
 <script>
@@ -285,8 +312,99 @@ const countSev = (list) => ({P1: list.filter((i) => i.severity === 'P1').length,
   });
 })();
 
+/* popups */
+const pop = $('pop');
+$('popx').addEventListener('click', () => pop.close());
+pop.addEventListener('click', (e) => { if (e.target === pop) pop.close(); });
+function openPop(title, sub, bodyNodes, footNodes) {
+  $('pop-t').textContent = title; $('pop-s').textContent = sub || '';
+  $('pop-b').replaceChildren(...bodyNodes); $('pop-f').replaceChildren(...(footNodes || []));
+  $('pop-b').scrollTop = 0;
+  if (!pop.open) pop.showModal();
+}
+function showIssue(id) {
+  pop.close();
+  state.sev = 'all'; state.area = ''; state.q = ''; state.status = 'all';
+  $('status').value = 'all'; $('area').value = ''; $('q').value = '';
+  syncSeg(); applyFilter();
+  const d = document.getElementById('issue-' + id);
+  if (d) { d.open = true; d.scrollIntoView({block: 'start'}); }
+}
+function issueRows(list) {
+  return list.map((i) => {
+    const age = ageDays(i);
+    const r = el('button', {className: 'prow', type: 'button'},
+      el('span', {className: 'num', textContent: '#' + i.id}),
+      el('span', {className: 't'}, i.title, el('span', {className: 'm', textContent: `${i.area} \u00b7 first seen ${fmtDay(i.first_seen)}`})),
+      el('span', {className: 'a', textContent: i.status !== 'open' ? 'Fixed' : (prev && i.first_seen > prev.date ? `New \u00b7 ${age}d open` : `${age}d open`)}));
+    r.addEventListener('click', () => showIssue(i.id));
+    return r;
+  });
+}
+function footBtn(label, fn) { const b = el('button', {className: 'btn', type: 'button', textContent: label}); b.addEventListener('click', fn); return b; }
+function sevGroup(k, list) {
+  const chip = el('span', {className: 'chip', textContent: `${k} ${SEVN[k]}`}); chip.style.setProperty('--pc', SEV[k]);
+  return [el('div', {className: 'popgrp'}, chip, `${list.length} open`), ...issueRows(list)];
+}
+function popSeverity(k) {
+  const list = openIssues.filter((i) => i.severity === k).sort((a, b) => a.id - b.id);
+  const body = list.length ? issueRows(list) : [el('p', {className: 'pnote'}, el('span', {className: 'good', textContent: 'None open. '}), SEVD[k] + ' \u2014 nothing at this level right now.')];
+  openPop(`${SEVN[k]} (${k}): ${list.length} open`, SEVD[k] + '. Select an issue to jump to its details.', body,
+    list.length ? [footBtn('Show in issue list', () => { pop.close(); goIssues(k); })] : []);
+}
+function popOpen() {
+  const body = [];
+  const fresh = prev ? openIssues.filter((i) => i.first_seen > prev.date).sort((a, b) => a.id - b.id) : [];
+  if (prev) {
+    body.push(el('p', {className: 'pnote', textContent: fresh.length ? `${fresh.length} of these ${fresh.length === 1 ? 'was' : 'were'} first seen after the run on ${fmtDay(prev.date)} and ${fresh.length === 1 ? 'is' : 'are'} tagged New.` : `No new issues since the run on ${fmtDay(prev.date)}.`}));
+  }
+  ['P1', 'P2', 'P3'].forEach((k) => { const l = openIssues.filter((i) => i.severity === k).sort((a, b) => a.id - b.id); if (l.length) body.push(...sevGroup(k, l)); });
+  const fixed = DATA.issues.filter((i) => i.status === 'fixed');
+  if (fixed.length) body.push(el('div', {className: 'popgrp', textContent: `Fixed so far (${fixed.length})`}), ...issueRows(fixed));
+  openPop(`${openIssues.length} open issues`, 'Everything currently open, grouped by severity. Select an issue to jump to its details.', body, [footBtn('Show in issue list', () => { pop.close(); goIssues('all'); })]);
+}
+function popAreas() {
+  const order = {fail: 0, partial: 1, pass: 2};
+  const label = {pass: 'Pass', partial: 'Partly works', fail: 'Fail'};
+  const col = {pass: 'var(--good)', partial: 'var(--warn)', fail: 'var(--crit)'};
+  const items = [...DATA.checks].sort((a, b) => (order[a.result] ?? 3) - (order[b.result] ?? 3));
+  const rows = items.map((c) => {
+    const ic = svgIcon(c.result === 'pass' ? 'check' : c.result === 'fail' ? 'fail' : 'partial'); ic.style.cssText = `width:16px;height:16px;color:${col[c.result]}`;
+    return el('div', {className: 'prow', style: 'cursor:default;grid-template-columns:22px minmax(0,1fr) auto'}, ic,
+      el('span', {className: 't'}, c.area, el('span', {className: 'm', textContent: c.note || ''})), el('span', {className: 'a', textContent: label[c.result] || c.result}));
+  });
+  const partly = items.filter((c) => c.result === 'partial').length, failing = items.filter((c) => c.result === 'fail').length;
+  openPop(`${latest.checks_pass} of ${latest.checks_total} areas passing`, `${partly} partly working and ${failing} failing. Problems are listed first.`, rows,
+    [footBtn('See coverage history', () => { pop.close(); $('coverage').scrollIntoView(); })]);
+}
+function fact(v, k) { return el('div', {}, el('b', {textContent: String(v)}), el('span', {textContent: k})); }
+function runTable(cols, rows) {
+  const t = el('table', {}, el('thead', {}, el('tr', {}, ...cols.map((c) => el('th', {textContent: c})))));
+  const tb = el('tbody'); rows.forEach((r) => tb.append(el('tr', {}, ...r.map((x) => el('td', {textContent: String(x)}))))); t.append(tb);
+  return el('div', {className: 'scroll'}, t);
+}
+function popPages() {
+  const sweep = DATA.checks.find((c) => /sweep|availability/i.test(c.area));
+  const body = [
+    el('div', {className: 'pfacts'}, fact(latest.pages_checked, 'pages fetched'), fact(`${latest.links_ok} of ${latest.links_total}`, 'sample links ok'), fact(latest.session_ok === 'yes' ? 'Yes' : 'No', 'signed-in session worked')),
+    el('p', {className: 'pnote', textContent: 'Every page is requested by a script without signing in. It records the HTTP status, page title, heading, noindex tags, soft-error text, load time and security headers.'})
+  ];
+  if (sweep) body.push(el('p', {className: 'pnote'}, el('b', {textContent: sweep.area + ': '}), sweep.note));
+  body.push(el('div', {className: 'popgrp', textContent: 'By run'}), runTable(['Date', 'Pages', 'Sample links ok'], [...runs].reverse().map((r) => [fmtFull(r.date), r.pages_checked, `${r.links_ok} of ${r.links_total}`])));
+  openPop(`${latest.pages_checked} pages checked`, `Latest run, ${fmtFull(latest.date)}.`, body, [footBtn('See coverage', () => { pop.close(); $('coverage').scrollIntoView(); })]);
+}
+function popSlow() {
+  const body = [
+    el('div', {className: 'pfacts'}, fact(`${latest.slowest_s.toFixed(1)} s`, 'slowest page'), fact(latest.slowest_path, 'which page')),
+    el('p', {className: 'pnote', textContent: 'Time to download the page by a script, not what a visitor sees after the page finishes drawing. A single slow reading can also be network noise, so look at the trend.'}),
+    el('div', {className: 'popgrp', textContent: 'Slowest page by run'}),
+    runTable(['Date', 'Page', 'Seconds'], [...runs].reverse().map((r) => [fmtFull(r.date), r.slowest_path, r.slowest_s.toFixed(1)]))
+  ];
+  openPop('Slowest page', `${latest.slowest_path} took ${latest.slowest_s.toFixed(1)} s in the latest run.`, body, []);
+}
+
 function goIssues(sev) {
-  state.sev = sev; state.status = 'open'; $('status').value = 'open'; syncSeg(); applyFilter();
+  state.sev = sev; state.status = 'open'; $('status').value = 'open'; state.area = ''; $('area').value = ''; state.q = ''; $('q').value = ''; syncSeg(); applyFilter();
   $('issues').scrollIntoView();
 }
 
@@ -299,17 +417,17 @@ function renderHero() {
   const c = countSev(openIssues), total = openIssues.length;
   ['P1', 'P2', 'P3'].forEach((k) => {
     const chip = el('span', {className: 'chip', textContent: `${k} ${SEVN[k]}`}); chip.style.setProperty('--pc', SEV[k]);
-    const row = el('button', {className: 'sevrow', type: 'button', title: `Show ${c[k]} open ${k} issues`},
+    const row = el('button', {className: 'sevrow', type: 'button', title: `View the ${c[k]} open ${k} issues`},
       el('b', {className: 'sevn', textContent: String(c[k])}),
       el('span', {className: 'sevt'}, el('b', {textContent: `${SEVN[k]} (${k})`}), el('span', {textContent: SEVD[k]})),
       chip);
-    row.addEventListener('click', () => goIssues(k));
+    row.addEventListener('click', () => popSeverity(k));
     $('sevrows').append(row);
     if (c[k]) { const seg = el('i'); seg.style.flex = String(c[k]); seg.style.background = SEV[k]; $('sevbar').append(seg); }
   });
   if (!total) $('sevbar').append(Object.assign(el('i'), {style: 'flex:1;background:var(--good)'}));
   const oldest = openIssues.length ? Math.max(...openIssues.map(ageDays)) : 0;
-  $('sevnote').textContent = `${total} open in total. Oldest has been open ${oldest} ${oldest === 1 ? 'day' : 'days'}. Select a row to list those issues.`;
+  $('sevnote').textContent = `${total} open in total. Oldest has been open ${oldest} ${oldest === 1 ? 'day' : 'days'}. Select a row to see those issues.`;
 }
 
 function renderKpis() {
@@ -317,10 +435,12 @@ function renderKpis() {
   const total = openIssues.length, fixed = DATA.issues.filter((i) => i.status === 'fixed').length;
   const prevTotal = prev ? prev.p1 + prev.p2 + prev.p3 : null;
   const partly = DATA.checks.filter((c) => c.result === 'partial').length, failing = DATA.checks.filter((c) => c.result === 'fail').length;
-  const mk = (k, v, unit, ...sub) => {
+  const mk = (k, v, unit, fn, ...sub) => {
     const v1 = el('div', {className: 'v'}, v); if (unit) v1.append(el('small', {textContent: unit}));
     const s = el('div', {className: 's'}, ...sub);
-    return el('div', {className: 'card kpi'}, el('span', {className: 'k', textContent: k}), v1, s);
+    const b = el('button', {className: 'card kpi', type: 'button', title: `Details: ${k}`}, el('span', {className: 'k', textContent: k}), v1, s, el('span', {className: 'more', textContent: 'View details'}));
+    b.addEventListener('click', fn);
+    return b;
   };
   let dtxt;
   if (prevTotal === null) dtxt = el('span', {textContent: 'First run recorded'});
@@ -328,14 +448,14 @@ function renderKpis() {
     const d = total - prevTotal;
     dtxt = el('span', {}, el('span', {className: 'delta ' + (d > 0 ? 'worse' : d < 0 ? 'better' : 'same'), textContent: d === 0 ? 'No change' : `${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'}`}), ` than on ${fmtDay(prev.date)}`);
   }
-  $('kpis').append(mk('Open issues', String(total), '', dtxt, ` \u00b7 ${fixed} fixed so far`));
+  $('kpis').append(mk('Open issues', String(total), '', popOpen, dtxt, ` \u00b7 ${fixed} fixed so far`));
   const prog = el('div', {className: 'prog', role: 'img', 'aria-label': `${latest.checks_pass} of ${latest.checks_total} areas pass`});
   [['pass', latest.checks_pass, 'var(--good)'], ['partial', partly, 'var(--warn)'], ['fail', failing, 'var(--crit)']].forEach(([n, v, col]) => { if (v) { const i = el('i'); i.style.flex = String(v); i.style.background = col; prog.append(i); } });
-  const areas = mk('Areas passing', String(latest.checks_pass), ` of ${latest.checks_total}`, `${partly} partly working${failing ? `, ${failing} failing` : ''}`);
-  areas.insertBefore(prog, areas.lastChild);
+  const areas = mk('Areas passing', String(latest.checks_pass), ` of ${latest.checks_total}`, popAreas, `${partly} partly working${failing ? `, ${failing} failing` : ''}`);
+  areas.insertBefore(prog, areas.querySelector('.s'));
   $('kpis').append(areas);
-  $('kpis').append(mk('Pages checked', String(latest.pages_checked), '', `${latest.links_ok} of ${latest.links_total} sample links ok`));
-  $('kpis').append(mk('Slowest page', latest.slowest_s.toFixed(1), ' s', latest.slowest_path));
+  $('kpis').append(mk('Pages checked', String(latest.pages_checked), '', popPages, `${latest.links_ok} of ${latest.links_total} sample links ok`));
+  $('kpis').append(mk('Slowest page', latest.slowest_s.toFixed(1), ' s', popSlow, latest.slowest_path));
   $('foot').textContent = `Last run on ${fmtFull(latest.date)}. Updated every morning from the daily test results.`;
 }
 
